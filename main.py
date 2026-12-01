@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Validate nucleic-acid FASTA records and summarize sequence composition."""
 import argparse, json, sys
-from collections import Counter
 from pathlib import Path
-
 DNA=set("ACGTRYSWKMBDHVN")
 RNA=set("ACGURYSWKMBDHVN")
 def inspect(path, alphabet="dna"):
@@ -28,23 +26,18 @@ def inspect(path, alphabet="dna"):
         if not line: continue
         if line.startswith(">"):
             finish(); header=line[1:].strip()
-        elif header is None:
-            issues.append(f"line {line_no}: sequence data appears before first FASTA header")
-        else:
-            seq.append("".join(line.split()))
+        elif header is None: issues.append(f"line {line_no}: sequence data appears before first FASTA header")
+        else: seq.append("".join(line.split()))
     finish()
     if not records: issues.append("no FASTA records found")
-    return {"alphabet":alphabet,"record_count":len(records),"total_bases":sum(r["length"] for r in records),
-            "records":records,"issues":issues,"ok":not issues}
-
+    return {"alphabet":alphabet,"record_count":len(records),"total_bases":sum(r["length"] for r in records),"records":records,"issues":issues,"ok":not issues}
 def self_test():
     import tempfile
     sample=">alpha sample\nACGT\nGGNN\n>beta\nUUAC\n"
     with tempfile.NamedTemporaryFile(mode="w",suffix=".fa") as f:
         f.write(sample); f.flush(); r=inspect(f.name,"mixed")
-    assert r["record_count"]==2 and r["total_bases"]==12 and r["records"][0]["gc_percent"]==75.0 and r["ok"]
+    assert r["record_count"]==2 and r["total_bases"]==12 and r["records"][0]["gc_percent"]==50.0 and r["ok"]
     print("self-test: PASS")
-
 def main():
     ap=argparse.ArgumentParser(description=__doc__); ap.add_argument("file",nargs="?"); ap.add_argument("--alphabet",choices=("dna","rna","mixed"),default="dna")
     ap.add_argument("--json",action="store_true"); ap.add_argument("--self-test",action="store_true"); a=ap.parse_args()
